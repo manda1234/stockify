@@ -3,6 +3,7 @@
 @section('content')
 <div class="p-8 bg-gray-50 min-h-screen"
      x-data="{ openModal: false }">
+
     <h1 class="text-3xl font-bold mb-6">📥 Barang Masuk</h1>
 
     <!-- Button Tambah Barang Masuk -->
@@ -20,49 +21,68 @@
         <div @click.away="openModal = false"
              class="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-96 p-6 relative">
 
-            <!-- Header Modal -->
             <div class="flex justify-between items-center mb-4">
-                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">Tambah Barang Masuk</h2>
+                <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                    Tambah Barang Masuk
+                </h2>
                 <button @click="openModal = false"
                         class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
-                    <i class="bi bi-x-lg"></i>
+                    ✕
                 </button>
             </div>
 
-            <!-- Form -->
             <form action="{{ route('stock-transactions.incoming.store') }}"
                   method="POST">
                 @csrf
 
+                <!-- Produk -->
                 <div class="mb-3">
-                    <label for="product_id"
-                           class="block text-sm font-medium text-gray-700 dark:text-gray-300">Produk</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Produk
+                    </label>
                     <select name="product_id"
-                            id="product_id"
                             class="w-full border rounded px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                             required>
+                        <option value="">-- Pilih Produk --</option>
                         @foreach ($products as $product)
                         <option value="{{ $product->id }}">{{ $product->name }}</option>
                         @endforeach
                     </select>
                 </div>
 
+                <!-- Supplier -->
                 <div class="mb-3">
-                    <label for="quantity"
-                           class="block text-sm font-medium text-gray-700 dark:text-gray-300">Jumlah</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Supplier
+                    </label>
+                    <select name="supplier_id"
+                            class="w-full border rounded px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            required>
+                        <option value="">-- Pilih Supplier --</option>
+                        @foreach ($suppliers as $supplier)
+                        <option value="{{ $supplier->id }}">{{ $supplier->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Quantity -->
+                <div class="mb-3">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Jumlah
+                    </label>
                     <input type="number"
                            name="quantity"
-                           id="quantity"
                            class="w-full border rounded px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                            required>
                 </div>
 
+                <!-- Tanggal -->
                 <div class="mb-3">
-                    <label for="date"
-                           class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tanggal</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Tanggal
+                    </label>
                     <input type="date"
                            name="date"
-                           id="date"
                            class="w-full border rounded px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                            required>
                 </div>
@@ -79,58 +99,58 @@
                     </button>
                 </div>
             </form>
-
         </div>
     </div>
 
-    <!-- Table Barang Masuk -->
-    <div class="overflow-x-auto bg-white rounded-lg shadow">
-        <table class="min-w-full table-auto">
-            <thead class="bg-blue-600 text-white">
-                <tr>
-                    <th class="px-4 py-2">#</th>
-                    <th class="px-4 py-2">Produk</th>
-                    <th class="px-4 py-2">Supplier</th>
-                    <th class="px-4 py-2">Qty</th>
-                    <th class="px-4 py-2">Tanggal</th>
-                    <th class="px-4 py-2">Status</th>
-                    <th class="px-4 py-2">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($transactions as $trx)
-                <tr id="trx-{{ $trx->id }}"
-                    class="border-b hover:bg-gray-100">
-                    <td class="px-4 py-2">{{ $trx->id }}</td>
-                    <td class="px-4 py-2 font-semibold">{{ $trx->product->name }}</td>
-                    <td class="px-4 py-2">{{ $trx->product->supplier->name }}</td>
-                    <td class="px-4 py-2">{{ $trx->quantity }}</td>
-                    <td class="px-4 py-2">{{ $trx->date }}</td>
-                    <td class="px-4 py-2 status">
-                        <span
-                              class="{{ $trx->status == 'Pending' ? 'text-yellow-500 font-bold' : 'text-green-600 font-bold' }}">
-                            {{ $trx->status }}
-                        </span>
-                    </td>
-                    <td class="px-4 py-2">
-                        @if($trx->status === 'Pending')
-                        <button class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded confirm-btn transition"
-                                data-id="{{ $trx->id }}">
-                            Konfirmasi
-                        </button>
-                        @else
-                        <span class="text-gray-500">✓</span>
-                        @endif
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
+    <!-- Card Barang Masuk -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        @foreach ($transactions as $trx)
+        <div id="trx-{{ $trx->id }}"
+             class="bg-white rounded-xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-5 border border-gray-100">
+
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-lg text-gray-800">
+                    {{ $trx->product?->name ?? '-' }}
+                </h2>
+
+                <span class="status text-sm px-3 py-1 rounded-full
+                    {{ $trx->status == 'Pending'
+                        ? 'bg-yellow-100 text-yellow-600 font-semibold'
+                        : 'bg-green-100 text-green-600 font-semibold' }}">
+                    {{ $trx->status }}
+                </span>
+            </div>
+
+            <!-- Detail -->
+            <div class="space-y-2 text-sm text-gray-600">
+                <p><span class="font-semibold">Supplier:</span> {{ $trx->supplier?->name ?? '-' }}</p>
+                <p><span class="font-semibold">Qty:</span> {{ $trx->quantity }}</p>
+                <p><span class="font-semibold">Tanggal:</span> {{ $trx->date }}</p>
+            </div>
+
+            <!-- Action -->
+            <div class="mt-5">
+                @if (auth()->check() && auth()->user()->role === 'Staff Gudang' && $trx->status === 'Pending')
+                <button class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg confirm-btn transition"
+                        data-id="{{ $trx->id }}">
+                    Konfirmasi
+                </button>
+                @else
+                <div class="text-center text-gray-400 text-sm">
+                    -
+                </div>
+                @endif
+            </div>
+        </div>
+        @endforeach
     </div>
 
-    <div class="mt-4">
+    <!-- Pagination -->
+    <div class="mt-6">
         {{ $transactions->links() }}
     </div>
+
 </div>
 
 <script>
@@ -150,9 +170,10 @@
                     .then(res => res.json())
                     .then(data => {
                         if (data.success) {
-                            const row = document.getElementById('trx-' + id);
-                            row.querySelector('.status span').innerText = 'Diterima';
-                            row.querySelector('.status span').className = 'text-green-600 font-bold';
+                            const card = document.getElementById('trx-' + id);
+                            const statusSpan = card.querySelector('.status');
+                            statusSpan.innerText = 'Diterima';
+                            statusSpan.className = 'status text-sm px-3 py-1 rounded-full bg-green-100 text-green-600 font-semibold';
                             this.remove();
                             alert(data.message);
                         } else {
@@ -167,4 +188,5 @@
         });
     });
 </script>
+
 @endsection

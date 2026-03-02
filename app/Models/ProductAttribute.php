@@ -11,6 +11,7 @@ class ProductAttribute extends Model
 
     protected $fillable = [
         'product_id',
+        'category_id',
         'name',
         'value',
     ];

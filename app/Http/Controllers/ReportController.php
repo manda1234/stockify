@@ -8,56 +8,68 @@ use App\Models\Category;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Exports\StockReportExport;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Models\Product;
 
 class ReportController extends Controller
 {
-    // Halaman index
+    // =========================
+    // HALAMAN INDEX
+    // =========================
     public function index()
     {
         $categories = Category::all();
         return view('reports.index', compact('categories'));
     }
 
-    // Generate PDF / Excel
-    public function generate(Request $request)
-    {
-        $query = StockTransaction::with('product'); // pastikan relation product ada di model
+    // =========================
+    // GENERATE REPORT
+ public function generate(Request $request)
+{
+    if ($request->type === 'incoming') {
 
-        // Filter type
-        if ($request->type === 'incoming') {
-            $query->where('type', 'Masuk');
-        } elseif ($request->type === 'outgoing') {
-            $query->where('type', 'Keluar');
-        }
+        $query = StockTransaction::with('product.category')
+                ->where('type', 'Masuk');
 
-        // Filter kategori
-        if ($request->category_id && $request->category_id != 'null') {
-            $query->whereHas('product', function ($q) use ($request) {
-                $q->where('category_id', $request->category_id);
-            });
-        }
+        $title = 'Laporan Barang Masuk';
+        $filename = 'laporan_barang_masuk';
+        $view = 'reports.incoming';
 
-        // Filter tanggal
-        if ($request->start_date) {
-            $query->whereDate('date', '>=', $request->start_date);
-        }
-        if ($request->end_date) {
-            $query->whereDate('date', '<=', $request->end_date);
-        }
+    } elseif ($request->type === 'outgoing') {
 
-        $data = $query->get();
+        $query = StockTransaction::with('product.category')
+                ->where('type', 'Keluar');
 
-        // Generate PDF
-        if ($request->format === 'pdf') {
-            $pdf = Pdf::loadView('reports.pdf', ['reports' => $data]);
-            return $pdf->download('laporan_stok.pdf');
-        }
+        $title = 'Laporan Barang Keluar';
+        $filename = 'laporan_barang_keluar';
+        $view = 'reports.outgoing';
 
-        // Generate Excel
-        if ($request->format === 'excel') {
-            return Excel::download(new StockReportExport($data), 'laporan_stok.xlsx');
-        }
+    } else {
 
-        return back()->with('error', 'Format tidak valid');
+        $query = Product::with('category');
+
+        $title = 'Laporan Stok Barang';
+        $filename = 'laporan_stok_barang';
+        $view = 'reports.stock';
     }
+
+    // FILTER KATEGORI (untuk product dan transaction)
+    if ($request->category_id && $request->category_id != 'null') {
+        $query->whereHas('category', function ($q) use ($request) {
+            $q->where('id', $request->category_id);
+        });
+    }
+
+    $data = $query->get();
+
+    if ($request->format === 'pdf') {
+        $pdf = Pdf::loadView($view, [
+            'data' => $data,
+            'title' => $title,
+        ]);
+
+        return $pdf->download($filename . '.pdf');
+    }
+
+    return back()->with('error', 'Format tidak valid');
+}
 }

@@ -10,16 +10,7 @@ class StockTransaction extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = [
-        'product_id',
-        'user_id',
-        'supplier_id',
-        'type',
-        'quantity',
-        'date',
-        'status',
-        'notes',
-    ];
+    protected $fillable = ['product_id', 'user_id', 'supplier_id', 'type', 'quantity', 'date', 'status', 'notes'];
 
     protected $casts = [
         'date' => 'date',
@@ -27,7 +18,7 @@ class StockTransaction extends Model
 
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function user()
@@ -60,14 +51,13 @@ class StockTransaction extends Model
         return $this->status === 'Ditolak';
     }
 
-    public function category() {
-    return $this->belongsTo(Category::class);
-}
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
 
-
-public function supplier()
-{
-    return $this->belongsTo(Supplier::class);
-}
-    
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
 }

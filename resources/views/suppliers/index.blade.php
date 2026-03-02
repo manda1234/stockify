@@ -13,7 +13,7 @@
             <p class="text-gray-500 dark:text-gray-400">Kelola data supplier dan kontak</p>
         </div>
 
-        @if(auth()->user()->role === 'Admin')
+        @if (auth()->user()->role === 'Admin')
         <button @click="openModal('add')"
                 class="px-4 py-2 bg-black text-white rounded-xl hover:bg-gray-800 transition flex items-center gap-1">
             <span>+</span> Tambah Supplier
@@ -30,7 +30,7 @@
                     <th class="p-3 text-left">Telepon</th>
                     <th class="p-3 text-left">Email</th>
                     <th class="p-3 text-left">Alamat</th>
-                    @if(auth()->user()->role === 'Admin')
+                    @if (auth()->user()->role === 'Admin')
                     <th class="p-3 text-left">Aksi</th>
                     @endif
                 </tr>
@@ -44,17 +44,17 @@
                     <td class="p-3">{{ $supplier->email }}</td>
                     <td class="p-3">{{ $supplier->address }}</td>
 
-                    @if(auth()->user()->role === 'Admin')
+                    @if (auth()->user()->role === 'Admin')
                     <td class="p-3 whitespace-nowrap">
                         <div class="flex items-center justify-end gap-3">
 
-                            <!-- LOCATION BUTTON -->
+                            <!-- LOCATION -->
                             <button @click="openLocation('{{ addslashes($supplier->address) }}')"
                                     class="text-gray-700 hover:text-gray-600">
                                 <i class="fas fa-map-marker-alt"></i>
                             </button>
 
-                            <!-- EDIT BUTTON -->
+                            <!-- EDIT -->
                             <button @click="openModal('edit', {
                                     id: {{ $supplier->id }},
                                     name: '{{ addslashes($supplier->name) }}',
@@ -66,15 +66,14 @@
                                 <i class="fas fa-pencil-alt"></i>
                             </button>
 
-                            <!-- DELETE -->
+                            <!-- DELETE (UPDATED) -->
                             <form action="{{ route('suppliers.destroy', $supplier->id) }}"
                                   method="POST"
-                                  class="inline">
+                                  class="inline form-delete">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit"
-                                        onclick="return confirm('Yakin hapus supplier ini?')"
-                                        class="text-red-600 hover:text-red-800">
+                                <button type="button"
+                                        class="btn-delete text-red-600 hover:text-red-800">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </form>
@@ -211,7 +210,7 @@
                 if (mode === 'add') {
                     this.isEdit = false
                     this.modalTitle = 'Tambah Supplier'
-                    this.formAction = '{{ route("suppliers.store") }}'
+                    this.formAction = '{{ route('suppliers.store') }}'
                     this.resetForm()
                 }
 
@@ -219,7 +218,9 @@
                     this.isEdit = true
                     this.modalTitle = 'Edit Supplier'
                     this.formAction = `/suppliers/${data.id}`
-                    this.formData = { ...data }
+                    this.formData = {
+                        ...data
+                    }
                 }
             },
 
@@ -233,13 +234,47 @@
             },
 
             resetForm() {
-                this.formData = { id: '', name: '', phone: '', email: '', address: '' }
+                this.formData = {
+                    id: '',
+                    name: '',
+                    phone: '',
+                    email: '',
+                    address: ''
+                }
             }
         }
     }
 </script>
 
-<!-- FontAwesome -->
+<!-- SweetAlert -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const deleteButtons = document.querySelectorAll(".btn-delete");
+
+        deleteButtons.forEach(button => {
+            button.addEventListener("click", function () {
+                const form = this.closest("form");
+
+                Swal.fire({
+                    title: "Yakin ingin menghapus?",
+                    text: "Data supplier akan dihapus permanen!",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonColor: "#dc2626",
+                    cancelButtonColor: "#6b7280",
+                    confirmButtonText: "Ya, hapus!",
+                    cancelButtonText: "Batal"
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        });
+    });
+</script>
+
 <link rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
 

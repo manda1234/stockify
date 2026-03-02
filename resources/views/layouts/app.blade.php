@@ -23,6 +23,7 @@
             defer></script>
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
             defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -127,7 +128,7 @@
             <div class="fixed top-5 right-5 z-50 space-y-3">
 
                 {{-- SUCCESS --}}
-                @if(session('success'))
+                @if (session('success'))
                 <div x-data="{ show: true }"
                      x-init="setTimeout(() => show = false, 3000)"
                      x-show="show"
@@ -142,7 +143,7 @@
                 @endif
 
                 {{-- ERROR --}}
-                @if(session('error'))
+                @if (session('error'))
                 <div x-data="{ show: true }"
                      x-init="setTimeout(() => show = false, 3000)"
                      x-show="show"
@@ -157,7 +158,7 @@
                 @endif
 
                 {{-- WARNING --}}
-                @if(session('warning'))
+                @if (session('warning'))
                 <div x-data="{ show: true }"
                      x-init="setTimeout(() => show = false, 3000)"
                      x-show="show"
@@ -174,6 +175,37 @@
             </div>
             {{-- ================= END ALERT ================= --}}
 
+
+            {{-- ================= GLOBAL ALERT ================= --}}
+            <div class="fixed top-5 right-5 z-50 space-y-3 w-80">
+
+                {{-- SUCCESS --}}
+                @if (session('success'))
+                <div x-data="{ show: true }"
+                     x-init="setTimeout(() => show = false, 3000)"
+                     x-show="show"
+                     x-transition
+                     class="bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg flex justify-between items-center">
+                    <span>{{ session('success') }}</span>
+                    <button @click="show = false"
+                            class="ml-4 font-bold">✕</button>
+                </div>
+                @endif
+
+                {{-- ERROR --}}
+                @if (session('error'))
+                <div x-data="{ show: true }"
+                     x-init="setTimeout(() => show = false, 4000)"
+                     x-show="show"
+                     x-transition
+                     class="bg-red-500 text-white px-4 py-3 rounded-lg shadow-lg flex justify-between items-center">
+                    <span>{{ session('error') }}</span>
+                    <button @click="show = false"
+                            class="ml-4 font-bold">✕</button>
+                </div>
+                @endif
+
+            </div>
 
 
 

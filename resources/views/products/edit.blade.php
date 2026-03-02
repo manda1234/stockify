@@ -24,6 +24,15 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        @if ($errors->any())
+        <div class="mb-4 p-4 bg-red-100 text-red-700 rounded">
+            <ul>
+                @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
         <form method="POST"
               action="{{ route('products.update', $product->id) }}"
               enctype="multipart/form-data"
@@ -64,7 +73,7 @@
                         </label>
                         <select name="category_id"
                                 class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500">
-                            @foreach($categories as $category)
+                            @foreach ($categories as $category)
                             <option value="{{ $category->id }}"
                                     {{
                                     old('category_id',
@@ -81,7 +90,7 @@
                         </label>
                         <select name="supplier_id"
                                 class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500">
-                            @foreach($suppliers as $supplier)
+                            @foreach ($suppliers as $supplier)
                             <option value="{{ $supplier->id }}"
                                     {{
                                     old('supplier_id',

@@ -55,16 +55,6 @@
                        class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
                         <i class="bi bi-tags mr-2"></i> Kategori
                     </a>
-
-                    <a href="#"
-                       class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
-                        <i class="bi bi-sliders mr-2"></i> Atribut Produk
-                    </a>
-
-                    <a href="#"
-                       class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
-                        <i class="bi bi-arrow-down-up mr-2"></i> Import/Export
-                    </a>
                 </div>
             </li>
         </ul>
@@ -200,12 +190,40 @@
 
         <!-- Reports -->
         @if ($role !== 'Staff Gudang')
-        <ul class="mt-2">
-            <li class="px-6 py-3">
-                <a href="{{ route('reports.index') }}"
-                   class="flex items-center w-full text-sm font-semibold hover:text-gray-800 dark:hover:text-gray-200">
-                    <i class="bi bi-bar-chart mr-3"></i> Reports
-                </a>
+        <ul x-data="{ reports: false }"
+            class="mt-2">
+            <li>
+                <!-- Menu Utama Reports -->
+                <button @click="reports = !reports"
+                        class="w-full flex items-center justify-between px-6 py-3 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <span class="flex items-center">
+                        <i class="bi bi-bar-chart mr-3"></i> Reports
+                    </span>
+                    <i :class="{ 'rotate-180': reports }"
+                       class="bi bi-chevron-down text-xs transition-transform duration-200"></i>
+                </button>
+
+                <!-- Dropdown Reports -->
+                <div x-show="reports"
+                     x-collapse
+                     x-cloak
+                     class="bg-gray-100 dark:bg-gray-700 rounded-lg mt-1 overflow-hidden">
+
+                    {{-- Link utama Reports --}}
+                    <a href="{{ route('reports.index') }}"
+                       class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
+                        <i class="bi bi-grid-1x2 mr-2"></i> Dashboard Reports
+                    </a>
+
+                    {{-- User Activity Report (Admin Only) --}}
+                    @if ($role === 'Admin')
+                    <a href="{{ route('reports.user-activity') }}"
+                       class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
+                        <i class="bi bi-person-lines-fill mr-2"></i> User Activity Report
+                    </a>
+                    @endif
+
+                </div>
             </li>
         </ul>
         @endif

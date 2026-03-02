@@ -16,27 +16,20 @@ class StockOpname extends Model
         'stock_after',
         'difference',
         'date',
+        'note',
     ];
 
-    protected $dates = [
-        'date',
+    protected $casts = [
+        'date' => 'date',
     ];
 
-    // Relasi ke produk
     public function product()
     {
         return $this->belongsTo(Product::class);
     }
 
-    // Relasi ke user yang melakukan opname
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    // Hitung selisih stok otomatis
-    public function setDifferenceAttribute($value)
-    {
-        $this->attributes['difference'] = $this->stock_after - $this->stock_before;
     }
 }

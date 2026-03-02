@@ -25,7 +25,24 @@ class CategoryService
 
     public function createCategory(array $data)
     {
-        return $this->categoryRepository->create($data);
+        $attributes = $data['attributes'] ?? [];
+        unset($data['attributes']);
+
+        $category = $this->categoryRepository->create($data);
+
+        if (!empty($attributes)) {
+            foreach ($attributes as $attrName) {
+                if (!empty($attrName)) {
+                    $category->attributes()->create([
+                        'name' => $attrName,
+                        'category_id' => $category->id,
+                        'product_id' => null, // Sekarang sudah aman karena sudah nullable
+                        'value' => null,
+                    ]);
+                }
+            }
+        }
+        return $category;
     }
 
     public function updateCategory($id, array $data)

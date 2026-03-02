@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Supplier;
-
+use App\Models\ActivityLog;
+use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {
@@ -19,48 +20,57 @@ class ProductController extends Controller
     protected $categoryService;
     protected $supplierService;
 
-    public function __construct(
-        ProductService $productService,
-        CategoryService $categoryService,
-        SupplierService $supplierService
-    ) {
+    public function __construct(ProductService $productService, CategoryService $categoryService, SupplierService $supplierService)
+    {
         $this->productService = $productService;
         $this->categoryService = $categoryService;
         $this->supplierService = $supplierService;
 
         $this->middleware('auth');
-       $this->middleware('manajer_gudang')->except(['index']);
+        $this->middleware('manajer_gudang')->except(['index']);
     }
 
     /**
      * Tampilkan daftar produk
      */
-public function index()
+  public function index(Request $request)
 {
-    // Data yang dibutuhkan tetap sama
-    $products = Product::with(['category', 'supplier'])->paginate(10);
+    // Ambil semua kategori & supplier untuk dropdown filter
     $categories = Category::all();
     $suppliers = Supplier::all();
-    
-    // Statistik untuk dashboard (Hanya hitung jika perlu)
+
+    // Query dasar produk
+    $query = Product::with(['category', 'supplier']);
+
+    // Filter berdasarkan kategori jika ada
+    if ($request->filled('category_id')) {
+        $query->where('category_id', $request->category_id);
+    }
+
+    // Filter berdasarkan supplier jika ada (opsional)
+    if ($request->filled('supplier_id')) {
+        $query->where('supplier_id', $request->supplier_id);
+    }
+
+    // Paginate & pertahankan query string agar pagination tetap filter
+    $products = $query->paginate(10)->withQueryString();
+
+    // Statistik untuk dashboard
     $stats = [
         'total_item' => Product::count(),
         'stok_kritis' => Product::whereColumn('current_stock', '<=', 'minimum_stock')->count(),
-        'stok_rendah' => Product::whereColumn('current_stock', '>', 'minimum_stock')
-                                ->where('current_stock', '<=', 20)->count(),
+        'stok_rendah' => Product::whereColumn('current_stock', '>', 'minimum_stock')->where('current_stock', '<=', 20)->count(),
         'total_kategori' => Category::count(),
     ];
 
-    // LOGIKA PEMBEDA VIEW
+    // Tentukan view berdasarkan role
     $role = auth()->user()->role;
 
     if ($role === 'Admin' || $role === 'Manajer Gudang') {
-        // Mengarah ke folder: resources/views/products/index.blade.php
         return view('products.index', compact('products', 'categories', 'suppliers', 'stats'));
-    } 
-    
+    }
+
     if ($role === 'Staff Gudang') {
-        // Mengarah ke folder: resources/views/inventory/stok.blade.php
         return view('inventory.stok', compact('products', 'stats'));
     }
 
@@ -81,33 +91,35 @@ public function index()
     /**
      * Simpan produk baru
      */
-   public function store(StoreProductRequest $request)
-{
-    $data = $request->validated();
+    public function store(StoreProductRequest $request)
+    {
+        $data = $request->validated();
 
-    $attributes = $data['attributes'] ?? [];
-    unset($data['attributes']);
+        $attributes = $data['attributes'] ?? [];
+        unset($data['attributes']);
 
-    // Peta stok awal ke current_stock
-    $data['current_stock'] = $data['stock'] ?? 0;
+        //  UPLOAD GAMBAR
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('products', 'public');
+            $data['image'] = $path;
+        }
 
-    $product = $this->productService->createProduct($data, $attributes);
+        // Map stok awal
+        $data['current_stock'] = $data['stock'] ?? 0;
 
-    // Opsional: buat transaksi stok masuk otomatis
-    if(!empty($data['stock']) && $data['stock'] > 0) {
-        \App\Models\StockTransaction::create([
-            'product_id' => $product->id,
-            'type' => 'Masuk',
-            'quantity' => $data['stock'],
-            'status' => 'Diterima',
-            'user_id' => auth()->id(),
-            'date' => now(),
-        ]);
+        $product = $this->productService->createProduct($data, $attributes);
+
+        if (auth()->check()) {
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'action' => 'Create Produk: ' . $product->name,
+                'reference_type' => 'Product',
+                'reference_id' => $product->id,
+            ]);
+        }
+
+        return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan');
     }
-
-    return redirect()->route('products.index')
-        ->with('success', 'Produk berhasil ditambahkan');
-}
 
     /**
      * Detail produk
@@ -134,28 +146,47 @@ public function index()
     /**
      * Update produk
      */
-    public function update(UpdateProductRequest $request, $id)
-    {
-        $data = $request->validated();
+public function update(UpdateProductRequest $request, $id)
+{
+    $data = $request->validated();
 
-        $attributes = $data['attributes'] ?? [];
-        unset($data['attributes']);
+    $attributes = $data['attributes'] ?? [];
+    unset($data['attributes']);
 
-        $this->productService->updateProduct($id, $data, $attributes);
+    $product = $this->productService->updateProduct($id, $data, $attributes);
 
-        return redirect()->route('products.index')
-            ->with('success', 'Produk berhasil diperbarui');
+    if (auth()->check()) {
+        \App\Models\ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'Update Produk: ' . $product->name,
+            'reference_type' => 'Product',
+            'reference_id' => $product->id,
+        ]);
     }
+
+    return redirect()
+        ->route('products.index')
+        ->with('success', 'Produk berhasil diperbarui');
+}
 
     /**
      * Hapus produk
      */
     public function destroy($id)
     {
-        $this->productService->deleteProduct($id);
+        $product = Product::find($id);
+        $product->delete();
 
-        return redirect()->route('products.index')
-            ->with('success', 'Produk berhasil dihapus');
+        if (auth()->check()) {
+            ActivityLog::create([
+                'user_id' => auth()->id(),
+                'action' => 'Delete Produk: ' . $product->name,
+                'reference_type' => 'Product',
+                'reference_id' => $product->id,
+            ]);
+        }
+
+        return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus');
     }
 
     /**
@@ -179,15 +210,13 @@ public function index()
         $products = $this->productService->getLowStockProducts();
         $categories = $this->categoryService->getAllCategories(100);
 
-        return view(
-            'products.low-stock', compact('products', 'categories'));
+        return view('products.low-stock', compact('products', 'categories'));
     }
 
     public function attributes(Product $product)
-{
-    $product->load('attributes');
+    {
+        $product->load('attributes');
 
-    return view('products.attributes.index', compact('product'));
-}
-
+        return view('products.attributes.index', compact('product'));
+    }
 }

@@ -1,26 +1,122 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html>
 
-@section('content')
-<h1 class="text-2xl font-bold mb-4">Laporan Stok Barang</h1>
+<head>
+    <meta charset="utf-8">
+    <title>Laporan Stok</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            font-size: 12px;
+        }
 
-<table class="w-full border text-sm">
-    <thead class="bg-gray-100">
-        <tr>
-            <th class="p-2">Produk</th>
-            <th class="p-2">Kategori</th>
-            <th class="p-2">Stok</th>
-            <th class="p-2">Minimum</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach($products as $product)
-        <tr class="border-b">
-            <td class="p-2">{{ $product->name }}</td>
-            <td class="p-2">{{ $product->category->name ?? '-' }}</td>
-            <td class="p-2">{{ $product->current_stock }}</td>
-            <td class="p-2">{{ $product->minimum_stock }}</td>
-        </tr>
-        @endforeach
-    </tbody>
-</table>
-@endsection
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .info {
+            margin-top: 5px;
+            font-size: 11px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table,
+        th,
+        td {
+            border: 1px solid #000;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            padding: 6px;
+            text-align: center;
+        }
+
+        td {
+            padding: 6px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .summary {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .footer {
+            margin-top: 40px;
+            font-size: 10px;
+            text-align: right;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="title">LAPORAN STOK BARANG</div>
+        <div class="info">
+            Periode: {{ $start ?? '-' }} s/d {{ $end ?? '-' }} <br>
+            Dicetak pada: {{ now()->format('d-m-Y H:i') }} <br>
+            Dicetak oleh: {{ auth()->user()->name }}
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Produk</th>
+                <th>Kategori</th>
+                <th>Stok Saat Ini</th>
+                <th>Minimum Stok</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @php
+            $totalItem = 0;
+            @endphp
+
+            @foreach($data as $index => $item)
+            @php
+            $totalItem += $item->current_stock;
+            $status = $item->current_stock <= $item->minimum_stock ? 'Menipis' : 'Aman';
+                @endphp
+                <tr>
+                    <td class="text-center">{{ $index + 1 }}</td>
+                    <td>{{ $item->name }}</td>
+                    <td>{{ $item->category->name ?? '-' }}</td>
+                    <td class="text-center">{{ $item->current_stock }}</td>
+                    <td class="text-center">{{ $item->minimum_stock }}</td>
+                    <td class="text-center">{{ $status }}</td>
+                </tr>
+                @endforeach
+        </tbody>
+    </table>
+
+    <div class="summary">
+        Total Item Stok: {{ $totalItem }}
+    </div>
+
+    <div class="footer">
+        Stockify Inventory System
+    </div>
+
+</body>
+
+</html>

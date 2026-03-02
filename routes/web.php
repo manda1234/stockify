@@ -10,6 +10,7 @@ use App\Http\Controllers\StockTransactionController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ActivityReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -77,6 +78,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::get('/stock-minimum', [ProductController::class, 'stockMinimum'])->name('products.stock-minimum');
         Route::post('/stock-minimum', [ProductController::class, 'updateStockMinimum'])->name('products.stock-minimum.update');
+        Route::get('/reports/user-activity', [ActivityReportController::class, 'index'])->name('reports.user-activity');
     });
 
     /*

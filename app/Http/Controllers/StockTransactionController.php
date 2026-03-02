@@ -6,6 +6,7 @@ use App\Models\StockTransaction;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\Supplier;
 
 class StockTransactionController extends Controller
 {
@@ -156,22 +157,22 @@ class StockTransactionController extends Controller
     {
         $request->validate([
             'product_id' => 'required|exists:products,id',
+            'supplier_id' => 'nullable|exists:suppliers,id', // TAMBAHKAN
             'quantity' => 'required|integer|min:1',
             'date' => 'required|date',
-            'reference' => 'nullable|string|max:255',
         ]);
 
         StockTransaction::create([
             'product_id' => $request->product_id,
+            'supplier_id' => $request->supplier_id, // INI YANG PENTING
             'user_id' => auth()->id(),
             'type' => 'Masuk',
             'quantity' => $request->quantity,
             'date' => $request->date,
-            'reference' => $request->reference,
             'status' => 'Pending',
         ]);
 
-        return redirect()->route('stock-transactions.index')->with('success', 'Transaksi barang masuk berhasil dibuat.');
+        return redirect()->route('stock-transactions.incoming.index')->with('success', 'Transaksi barang masuk berhasil dibuat.');
     }
 
     // =========================
@@ -186,27 +187,26 @@ class StockTransactionController extends Controller
     // =========================
     // STORE OUTGOING
     // =========================
-    public function storeOutgoing(Request $request)
-    {
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'quantity' => 'required|integer|min:1',
-            'date' => 'required|date',
-            'reference' => 'nullable|string|max:255',
-        ]);
+   public function storeOutgoing(Request $request)
+{
+    $request->validate([
+        'product_id' => 'required|exists:products,id',
+        'quantity' => 'required|integer|min:1',
+        'date' => 'required|date',
+    ]);
 
-        StockTransaction::create([
-            'product_id' => $request->product_id,
-            'user_id' => auth()->id(),
-            'type' => 'Keluar',
-            'quantity' => $request->quantity,
-            'date' => $request->date,
-            'reference' => $request->reference,
-            'status' => 'Pending',
-        ]);
+    StockTransaction::create([
+        'product_id' => $request->product_id,
+        'user_id' => auth()->id(),
+        'type' => 'Keluar',
+        'quantity' => $request->quantity,
+        'date' => $request->date,
+        'status' => 'Pending',
+    ]);
 
-        return redirect()->route('stock-transactions.index')->with('success', 'Transaksi barang keluar berhasil dibuat.');
-    }
+    return redirect()->route('stock-transactions.outgoing.index')
+        ->with('success', 'Transaksi barang keluar berhasil dibuat.');
+}
 
     // =========================
     // EDIT
@@ -251,14 +251,15 @@ class StockTransactionController extends Controller
 
     public function incomingIndex()
     {
-        // Ambil transaksi barang masuk (type = 'Masuk') paginasi
-        $transactions = StockTransaction::where('type', 'Masuk')->orderBy('date', 'desc')->paginate(10);
+        $transactions = StockTransaction::where('type', 'Masuk')
+            ->with(['product', 'supplier'])
+            ->orderBy('date', 'desc')
+            ->paginate(10);
 
-        // Ambil semua produk
         $products = Product::all();
+        $suppliers = Supplier::all(); // TAMBAHKAN
 
-        // Kirim ke view
-        return view('stock-transactions.incoming', compact('transactions', 'products'));
+        return view('stock-transactions.incoming', compact('transactions', 'products', 'suppliers'));
     }
 
     public function outgoingIndex()
@@ -279,51 +280,71 @@ class StockTransactionController extends Controller
         return view('stock-transactions.detail', compact('transaction'));
     }
 
-    public function confirmIncoming(Request $request, StockTransaction $transaction)
-    {
-        // Kita gunakan DB Transaction agar aman
-        return \DB::transaction(function () use ($transaction) {
-            $product = $transaction->product;
-
-            if (!$product) {
-                return response()->json(['success' => false, 'message' => 'Produk tidak ditemukan'], 404);
-            }
-
-            // 1. Tambah stok produk (current_stock)
-            $product->increment('current_stock', $transaction->quantity);
-
-            // 2. Update status transaksi menjadi Diterima
-            $transaction->update([
-                'status' => 'Diterima',
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Barang berhasil dikonfirmasi dan stok bertambah',
-            ]);
-        });
+public function confirmIncoming($id)
+{
+    if (auth()->user()->role !== 'Staff Gudang') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Tidak memiliki akses.'
+        ], 403);
     }
 
-    public function confirmOutgoing(Request $request, StockTransaction $transaction)
-    {
-        return \DB::transaction(function () use ($transaction) {
-            $product = $transaction->product;
+    $transaction = StockTransaction::findOrFail($id);
 
-            if (!$product) {
-                return response()->json(['success' => false, 'message' => 'Produk tidak ditemukan'], 404);
-            }
-
-            if ($product->current_stock < $transaction->quantity) {
-                return response()->json(['success' => false, 'message' => 'Stok tidak mencukupi'], 400);
-            }
-
-            $product->decrement('current_stock', $transaction->quantity);
-            $transaction->update(['status' => 'Diterima']);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Barang keluar berhasil dikonfirmasi dan stok berkurang',
-            ]);
-        });
+    if ($transaction->status !== 'Pending') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Transaksi sudah dikonfirmasi.'
+        ]);
     }
+
+    $transaction->status = 'Diterima';
+    $transaction->save();
+
+    // ✅ Tambah stok
+    $transaction->product->increment('current_stock', $transaction->quantity);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Barang masuk berhasil dikonfirmasi.'
+    ]);
+}
+
+public function confirmOutgoing($id)
+{
+    if (auth()->user()->role !== 'Staff Gudang') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Tidak memiliki akses.'
+        ], 403);
+    }
+
+    $transaction = StockTransaction::findOrFail($id);
+
+    if ($transaction->status !== 'Pending') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Transaksi sudah dikonfirmasi.'
+        ]);
+    }
+
+    // ✅ Cek stok cukup
+    if ($transaction->product->current_stock < $transaction->quantity) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Stok tidak mencukupi.'
+        ]);
+    }
+
+    $transaction->status = 'Diterima';
+    $transaction->save();
+
+    // ✅ Kurangi stok
+    $transaction->product->decrement('current_stock', $transaction->quantity);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Barang keluar berhasil dikonfirmasi.'
+    ]);
+}
 }

@@ -6,6 +6,8 @@ use App\Services\SupplierService;
 use App\Http\Requests\StoreSupplierRequest;
 use App\Http\Requests\UpdateSupplierRequest;
 use Illuminate\Http\Request;
+use App\Models\ActivityLog;
+use Illuminate\Support\Facades\Auth;
 
 class SupplierController extends Controller
 {
@@ -20,10 +22,8 @@ class SupplierController extends Controller
         $this->middleware('admin')->only(['create', 'store', 'edit', 'update', 'destroy']);
     }
 
-
     public function index()
     {
-        // Admin dan Manajer Gudang bisa mengakses
         if (!in_array(auth()->user()->role, ['Admin', 'Manajer Gudang'])) {
             abort(403, 'Hanya Admin dan Manajer Gudang yang dapat mengakses');
         }
@@ -37,9 +37,21 @@ class SupplierController extends Controller
         return view('suppliers.create');
     }
 
+    // =========================
+    // STORE
+    // =========================
     public function store(StoreSupplierRequest $request)
     {
-        $this->supplierService->createSupplier($request->validated());
+        $supplier = $this->supplierService->createSupplier($request->validated());
+
+        if (Auth::check()) {
+            ActivityLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'Tambah Supplier: ' . $supplier->name,
+                'reference_type' => 'Supplier',
+                'reference_id' => $supplier->id,
+            ]);
+        }
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Supplier berhasil ditambahkan');
@@ -47,7 +59,6 @@ class SupplierController extends Controller
 
     public function show($id)
     {
-        // Admin dan Manajer Gudang bisa mengakses
         if (!in_array(auth()->user()->role, ['Admin', 'Manajer Gudang'])) {
             abort(403, 'Hanya Admin dan Manajer Gudang yang dapat mengakses');
         }
@@ -63,17 +74,59 @@ class SupplierController extends Controller
         ]);
     }
 
+    // =========================
+    // UPDATE
+    // =========================
     public function update(UpdateSupplierRequest $request, $id)
     {
+        $supplier = $this->supplierService->getSupplierById($id);
+
+        if (!$supplier) {
+            return redirect()->route('suppliers.index')
+                ->with('error', 'Supplier tidak ditemukan');
+        }
+
+        $supplierName = $supplier->name;
+
         $this->supplierService->updateSupplier($id, $request->validated());
+
+        if (Auth::check()) {
+            ActivityLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'Update Supplier: ' . $supplierName,
+                'reference_type' => 'Supplier',
+                'reference_id' => $id,
+            ]);
+        }
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Supplier berhasil diperbarui');
     }
 
+    // =========================
+    // DESTROY
+    // =========================
     public function destroy($id)
     {
+        $supplier = $this->supplierService->getSupplierById($id);
+
+        if (!$supplier) {
+            return redirect()->route('suppliers.index')
+                ->with('error', 'Supplier tidak ditemukan');
+        }
+
+        $supplierName = $supplier->name;
+
         $this->supplierService->deleteSupplier($id);
+
+        if (Auth::check()) {
+            ActivityLog::create([
+                'user_id' => Auth::id(),
+                'action' => 'Hapus Supplier: ' . $supplierName,
+                'reference_type' => 'Supplier',
+                'reference_id' => $id,
+            ]);
+        }
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Supplier berhasil dihapus');
