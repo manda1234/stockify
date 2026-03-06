@@ -46,15 +46,21 @@
                      x-collapse
                      x-cloak
                      class="bg-gray-100 dark:bg-gray-700 rounded-lg mt-1 overflow-hidden">
+
+                    <!-- Semua role boleh lihat -->
                     <a href="{{ route('products.index') }}"
                        class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
                         <i class="bi bi-grid mr-2"></i> Data Produk
                     </a>
 
+                    <!-- Hanya Admin -->
+                    @if ($role === 'Admin')
                     <a href="{{ route('categories.index') }}"
                        class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
                         <i class="bi bi-tags mr-2"></i> Kategori
                     </a>
+                    @endif
+
                 </div>
             </li>
         </ul>
@@ -97,14 +103,7 @@
                         Barang Keluar
                     </a>
 
-                    {{-- Stok Barang (Staff Only) --}}
-                    @if ($role === 'Staff Gudang')
-                    <a href="{{ route('stok.index') }}"
-                       class="flex items-center px-11 py-2 text-sm text-gray-800 dark:text-gray-200 hover:text-white hover:bg-gray-600 transition-colors">
-                        <i class="bi bi-clipboard-data mr-2"></i>
-                        Stok Barang
-                    </a>
-                    @endif
+
 
                     {{-- Stock Opnames (Manager Only) --}}
                     @if ($role === 'Manajer Gudang')
@@ -160,20 +159,6 @@
         </ul>
         @endif
 
-        <!-- Stock Transactions -->
-        <ul class="mt-2">
-            <li class="px-6 py-3">
-                <a href="{{ route('stock-transactions.index') }}"
-                   class="flex items-center w-full text-sm font-semibold hover:text-gray-800 dark:hover:text-gray-200">
-                    <i class="bi bi-arrow-left-right mr-3"></i>
-                    @if ($role === 'Staff Gudang')
-                    Confirm Incoming Stock
-                    @else
-                    Stock Transactions
-                    @endif
-                </a>
-            </li>
-        </ul>
 
         {{-- ================= STOCK OPNAMES MENU ================= --}}
         @if ($role === 'Admin')

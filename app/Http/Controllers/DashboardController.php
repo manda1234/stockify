@@ -51,87 +51,95 @@ class DashboardController extends Controller
         return redirect()->route('dashboard')->with('error', 'Role tidak dikenali.');
     }
 
-    private function adminDashboard()
-    {
-        $latestTransaction = StockTransaction::latest()->first();
+ private function adminDashboard()
+{
+    $latestTransaction = StockTransaction::latest()->first();
 
-        $selectedMonth = request('month', optional($latestTransaction)->created_at?->format('Y-m') ?? now()->format('Y-m'));
-        $date = Carbon::parse($selectedMonth);
+    $selectedMonth = request('month', optional($latestTransaction)->created_at?->format('Y-m') ?? now()->format('Y-m'));
+    $date = Carbon::parse($selectedMonth);
 
-        Carbon::setLocale('id');
+    Carbon::setLocale('id');
 
-        $year = $date->year;
-        $month = $date->month;
-        $monthName = $date->translatedFormat('F Y');
+    $year = $date->year;
+    $month = $date->month;
+    $monthName = $date->translatedFormat('F Y');
 
-        $totalProducts = Product::count();
-        $totalCategories = Category::count();
-        $totalUsers = User::count();
-        $totalSuppliers = Supplier::count();
+    $totalProducts = Product::count();
+    $totalCategories = Category::count();
+    $totalUsers = User::count();
+    $totalSuppliers = Supplier::count();
 
-        $incomingToday = StockTransaction::where('type', 'Masuk')->whereDate('created_at', today())->count();
+    $incomingToday = StockTransaction::where('type', 'Masuk')->whereDate('created_at', today())->count();
 
-        $outgoingToday = StockTransaction::where('type', 'Keluar')->whereDate('created_at', today())->count();
+    $outgoingToday = StockTransaction::where('type', 'Keluar')->whereDate('created_at', today())->count();
 
-        $transactionsPerDay = StockTransaction::selectRaw('DAY(created_at) as day, COUNT(*) as total')->whereYear('created_at', $year)->whereMonth('created_at', $month)->groupBy('day')->orderBy('day')->get();
+    $transactionsPerDay = StockTransaction::selectRaw('DAY(created_at) as day, COUNT(*) as total')->whereYear('created_at', $year)->whereMonth('created_at', $month)->groupBy('day')->orderBy('day')->get();
 
-        $days = $transactionsPerDay->pluck('day');
-        $totals = $transactionsPerDay->pluck('total');
+    $days = $transactionsPerDay->pluck('day');
+    $totals = $transactionsPerDay->pluck('total');
 
-        $categories = Category::withCount([
-            'products as total_stock' => function ($query) {
-                $query->select(\DB::raw('SUM(current_stock)'));
-            },
-        ])->get();
+    $categories = Category::withCount([
+        'products as total_stock' => function ($query) {
+            $query->select(\DB::raw('SUM(current_stock)'));
+        },
+    ])->get();
 
-        $products = Product::select('name', 'current_stock')->get();
+    $products = Product::select('name', 'current_stock')->get();
 
-        // ==============================
-        // 📊 GROUPED BAR CHART DATA
-        // ==============================
+    // ==============================
+    // 📊 GROUPED BAR CHART DATA
+    // ==============================
 
-        $daysInMonth = $date->daysInMonth;
+    $daysInMonth = $date->daysInMonth;
 
-        $labels = collect(range(1, $daysInMonth))->map(function ($day) {
-            return str_pad($day, 2, '0', STR_PAD_LEFT);
-        });
+    $labels = collect(range(1, $daysInMonth))->map(function ($day) {
+        return str_pad($day, 2, '0', STR_PAD_LEFT);
+    });
 
-        $incomingData = [];
-        $outgoingData = [];
+    $incomingData = [];
+    $outgoingData = [];
 
-        foreach (range(1, $daysInMonth) as $day) {
-            $incomingData[] = StockTransaction::where('type', 'Masuk')->whereYear('created_at', $year)->whereMonth('created_at', $month)->whereDay('created_at', $day)->count();
+    foreach (range(1, $daysInMonth) as $day) {
+        $incomingData[] = StockTransaction::where('type', 'Masuk')->whereYear('created_at', $year)->whereMonth('created_at', $month)->whereDay('created_at', $day)->count();
 
-            $outgoingData[] = StockTransaction::where('type', 'Keluar')->whereYear('created_at', $year)->whereMonth('created_at', $month)->whereDay('created_at', $day)->count();
-        }
-
-        return view('dashboard.admin', [
-            'totalProducts' => $totalProducts,
-            'totalCategories' => $totalCategories,
-            'totalUsers' => $totalUsers,
-            'totalSuppliers' => $totalSuppliers,
-            'incomingToday' => $incomingToday,
-            'outgoingToday' => $outgoingToday,
-            'recentTransactions' => StockTransaction::with(['product', 'user'])
-                ->latest()
-                ->limit(5)
-                ->get(),
-
-            'days' => $days,
-            'totals' => $totals,
-
-            'pieLabels' => $categories->pluck('name'),
-            'pieValues' => $categories->pluck('total_stock')->map(fn($v) => $v ?? 0),
-
-            'productNames' => $products->pluck('name'),
-            'productStock' => $products->pluck('current_stock'),
-
-            'monthName' => $monthName,
-            'labels' => $labels,
-            'incomingData' => $incomingData,
-            'outgoingData' => $outgoingData,
-        ]);
+        $outgoingData[] = StockTransaction::where('type', 'Keluar')->whereYear('created_at', $year)->whereMonth('created_at', $month)->whereDay('created_at', $day)->count();
     }
+
+    // ==============================
+    // 📊 GET LOW STOCK PRODUCTS
+    // ==============================
+    $lowStockProducts = Product::whereColumn('current_stock', '<=', 'minimum_stock')
+        ->with('category')
+        ->get();
+
+    return view('dashboard.admin', [
+        'totalProducts' => $totalProducts,
+        'totalCategories' => $totalCategories,
+        'totalUsers' => $totalUsers,
+        'totalSuppliers' => $totalSuppliers,
+        'incomingToday' => $incomingToday,
+        'outgoingToday' => $outgoingToday,
+        'recentTransactions' => StockTransaction::with(['product', 'user'])
+            ->latest()
+            ->limit(5)
+            ->get(),
+
+        'days' => $days,
+        'totals' => $totals,
+
+        'pieLabels' => $categories->pluck('name'),
+        'pieValues' => $categories->pluck('total_stock')->map(fn($v) => $v ?? 0),
+
+        'productNames' => $products->pluck('name'),
+        'productStock' => $products->pluck('current_stock'),
+
+        'monthName' => $monthName,
+        'labels' => $labels,
+        'incomingData' => $incomingData,
+        'outgoingData' => $outgoingData,
+        'lowStockProducts' => $lowStockProducts,  // ← ADDED THIS LINE
+    ]);
+}
 
     private function manajerGudangDashboard()
     {

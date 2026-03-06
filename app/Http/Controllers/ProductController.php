@@ -35,6 +35,7 @@ class ProductController extends Controller
      */
   public function index(Request $request)
 {
+    date_default_timezone_set('Asia/Jakarta');
     // Ambil semua kategori & supplier untuk dropdown filter
     $categories = Category::all();
     $suppliers = Supplier::all();
@@ -148,6 +149,7 @@ class ProductController extends Controller
      */
 public function update(UpdateProductRequest $request, $id)
 {
+    date_default_timezone_set('Asia/Jakarta');
     $data = $request->validated();
 
     $attributes = $data['attributes'] ?? [];

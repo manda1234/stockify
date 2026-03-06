@@ -23,53 +23,64 @@ class ReportController extends Controller
 
     // =========================
     // GENERATE REPORT
- public function generate(Request $request)
-{
-    if ($request->type === 'incoming') {
+    // =========================
+    public function generate(Request $request)
+    {
+        if ($request->type === 'incoming') {
 
-        $query = StockTransaction::with('product.category')
-                ->where('type', 'Masuk');
+            $query = StockTransaction::with('product.category')
+                    ->where('type', 'Masuk');
 
-        $title = 'Laporan Barang Masuk';
-        $filename = 'laporan_barang_masuk';
-        $view = 'reports.incoming';
+            $title = 'Laporan Barang Masuk';
+            $filename = 'laporan_barang_masuk';
+            $view = 'reports.incoming';
 
-    } elseif ($request->type === 'outgoing') {
+        } elseif ($request->type === 'outgoing') {
 
-        $query = StockTransaction::with('product.category')
-                ->where('type', 'Keluar');
+            $query = StockTransaction::with('product.category')
+                    ->where('type', 'Keluar');
 
-        $title = 'Laporan Barang Keluar';
-        $filename = 'laporan_barang_keluar';
-        $view = 'reports.outgoing';
+            $title = 'Laporan Barang Keluar';
+            $filename = 'laporan_barang_keluar';
+            $view = 'reports.outgoing';
 
-    } else {
+        } else {
 
-        $query = Product::with('category');
+            $query = Product::with('category');
 
-        $title = 'Laporan Stok Barang';
-        $filename = 'laporan_stok_barang';
-        $view = 'reports.stock';
+            $title = 'Laporan Stok Barang';
+            $filename = 'laporan_stok_barang';
+            $view = 'reports.stock';
+        }
+
+        // FILTER KATEGORI (untuk product dan transaction)
+        if ($request->category_id && $request->category_id != 'null') {
+            $query->whereHas('category', function ($q) use ($request) {
+                $q->where('id', $request->category_id);
+            });
+        }
+
+        $data = $query->get();
+
+        // ✅ HANDLE PDF
+        if ($request->format === 'pdf') {
+            $pdf = Pdf::loadView($view, [
+                'data' => $data,
+                'title' => $title,
+            ]);
+
+            return $pdf->download($filename . '.pdf');
+        }
+
+        // ✅ HANDLE EXCEL (TAMBAHKAN INI)
+        if ($request->format === 'excel') {
+            return Excel::download(
+                new StockReportExport($data, $title),
+                $filename . '.xlsx'
+            );
+        }
+
+        // Jika format tidak valid
+        return back()->with('error', 'Format tidak valid');
     }
-
-    // FILTER KATEGORI (untuk product dan transaction)
-    if ($request->category_id && $request->category_id != 'null') {
-        $query->whereHas('category', function ($q) use ($request) {
-            $q->where('id', $request->category_id);
-        });
-    }
-
-    $data = $query->get();
-
-    if ($request->format === 'pdf') {
-        $pdf = Pdf::loadView($view, [
-            'data' => $data,
-            'title' => $title,
-        ]);
-
-        return $pdf->download($filename . '.pdf');
-    }
-
-    return back()->with('error', 'Format tidak valid');
-}
 }

@@ -124,55 +124,7 @@
 
         <main class="flex-1 overflow-y-auto p-6">
 
-            {{-- ================= ALERT GLOBAL ================= --}}
-            <div class="fixed top-5 right-5 z-50 space-y-3">
 
-                {{-- SUCCESS --}}
-                @if (session('success'))
-                <div x-data="{ show: true }"
-                     x-init="setTimeout(() => show = false, 3000)"
-                     x-show="show"
-                     x-transition
-                     class="flex items-center px-4 py-3 text-white bg-green-500 rounded-lg shadow-lg min-w-[250px]">
-                    <span class="flex-1 text-sm font-medium">
-                        {{ session('success') }}
-                    </span>
-                    <button @click="show = false"
-                            class="ml-3 font-bold">✕</button>
-                </div>
-                @endif
-
-                {{-- ERROR --}}
-                @if (session('error'))
-                <div x-data="{ show: true }"
-                     x-init="setTimeout(() => show = false, 3000)"
-                     x-show="show"
-                     x-transition
-                     class="flex items-center px-4 py-3 text-white bg-red-500 rounded-lg shadow-lg min-w-[250px]">
-                    <span class="flex-1 text-sm font-medium">
-                        {{ session('error') }}
-                    </span>
-                    <button @click="show = false"
-                            class="ml-3 font-bold">✕</button>
-                </div>
-                @endif
-
-                {{-- WARNING --}}
-                @if (session('warning'))
-                <div x-data="{ show: true }"
-                     x-init="setTimeout(() => show = false, 3000)"
-                     x-show="show"
-                     x-transition
-                     class="flex items-center px-4 py-3 text-white bg-yellow-500 rounded-lg shadow-lg min-w-[250px]">
-                    <span class="flex-1 text-sm font-medium">
-                        {{ session('warning') }}
-                    </span>
-                    <button @click="show = false"
-                            class="ml-3 font-bold">✕</button>
-                </div>
-                @endif
-
-            </div>
             {{-- ================= END ALERT ================= --}}
 
 

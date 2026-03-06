@@ -106,7 +106,7 @@
                             {{ $product->current_stock }}
                         </p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">
-                            Min: {{ $product->min_stock }}
+                            Min: {{ $product->minimum_stock }} <!-- ← MINIMUM_STOCK -->
                         </p>
                     </div>
                 </div>

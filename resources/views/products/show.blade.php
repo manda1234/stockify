@@ -36,10 +36,13 @@ $isLowStock = $product->isLowStock();
             </div>
 
             <div class="flex flex-row items-center gap-3 shrink-0 mt-2 md:mt-0">
+                @if (auth()->user()->isAdmin() )
+                <!-- Edit -->
                 <a href="{{ route('products.edit', $product->id) }}"
-                   class="inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-sm text-sm">
+                   class="inline-flex items-center justify-center bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-lg font-semibold transition text-sm shadow-sm">
                     Edit
                 </a>
+                @endif
 
                 <a href="{{ route('products.index') }}"
                    class="inline-flex items-center justify-center bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-lg font-semibold transition text-sm shadow-sm">

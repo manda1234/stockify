@@ -4,14 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\ActivityLog;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class ActivityReportController extends Controller
 {
     public function index(Request $request)
     {
-        // Ambil user_id dari query param atau default semua user
+        date_default_timezone_set('Asia/Jakarta');
         $userId = $request->query('user_id');
 
         // 10 aktivitas terbaru
@@ -21,17 +19,19 @@ class ActivityReportController extends Controller
             ->take(10)
             ->get();
 
-        // Statistik khusus CREATE, UPDATE, DELETE (AMAN pakai LIKE)
+        // Statistik 1 bulan terakhir
+        $oneMonthAgo = now()->subDays(29)->startOfDay();
+
         $actionStats = [
-            'CREATE' => ActivityLog::where('created_at', '>=', now()->subMonth())
+            'CREATE' => ActivityLog::where('created_at', '>=', $oneMonthAgo)
                 ->where('action', 'like', '%create%')
                 ->count(),
 
-            'UPDATE' => ActivityLog::where('created_at', '>=', now()->subMonth())
+            'UPDATE' => ActivityLog::where('created_at', '>=', $oneMonthAgo)
                 ->where('action', 'like', '%update%')
                 ->count(),
 
-            'DELETE' => ActivityLog::where('created_at', '>=', now()->subMonth())
+            'DELETE' => ActivityLog::where('created_at', '>=', $oneMonthAgo)
                 ->where(function ($query) {
                     $query->where('action', 'like', '%delete%')
                           ->orWhere('action', 'like', '%destroy%');
@@ -39,18 +39,16 @@ class ActivityReportController extends Controller
                 ->count(),
         ];
 
-        // Aktivitas per tanggal dalam 1 bulan terakhir
-        $oneMonthAgo = Carbon::now()->subDays(29)->startOfDay();
-
+        // Aktivitas per tanggal (tanpa CONVERT_TZ)
         $activitiesPerDate = ActivityLog::when($userId, fn($q) => $q->where('user_id', $userId))
             ->where('created_at', '>=', $oneMonthAgo)
-            ->select(
-                DB::raw('DATE(created_at) as date'),
-                DB::raw('count(*) as total')
-            )
-            ->groupBy('date')
-            ->orderBy('date')
-            ->pluck('total', 'date')
+            ->get()
+            ->groupBy(function ($item) {
+                return $item->created_at->format('d-m-Y');
+            })
+            ->map(function ($group) {
+                return $group->count();
+            })
             ->toArray();
 
         return view('reports.user-activity', compact(

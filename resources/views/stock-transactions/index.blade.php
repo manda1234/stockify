@@ -69,7 +69,7 @@
                 <input type="text"
                        name="search"
                        value="{{ request('search') }}"
-                       placeholder="Cari berdasarkan ID, SKU, Produk, atau Referensi..."
+                       placeholder="Cari berdasarkan Nama Produk atau SKU..."
                        class="w-full px-4 py-2 border rounded-lg focus:ring focus:border-blue-400">
 
                 <input type="hidden"
@@ -127,6 +127,7 @@
                             }}>
                         Penyesuaian
                     </option>
+
                 </select>
             </form>
 
@@ -149,7 +150,7 @@
                         <th class="px-6 py-3 text-left">SKU</th>
                         <th class="px-6 py-3 text-left">Qty</th>
                         <th class="px-6 py-3 text-left">User</th>
-                        <th class="px-6 py-3 text-left">Catatan</th>
+                        <th class="px-6 py-3 text-left">Catatan</th> <!-- <- notes -->
                         <th class="px-6 py-3 text-left">Status</th>
                     </tr>
                 </thead>
@@ -194,8 +195,9 @@
                             {{ $trx->user?->name ?? '-' }}
                         </td>
 
+                        <!-- ================= CATATAN / NOTES ================= -->
                         <td class="px-6 py-4 text-gray-500">
-                            {{ $trx->note ?? '-' }}
+                            {{ $trx->notes ?? '-' }}
                         </td>
 
                         <td class="px-6 py-4">
@@ -223,7 +225,7 @@
 
     <!-- PAGINATION -->
     <div>
-        {{ $transactions->links() }}
+        {{ $transactions->appends(request()->query())->links() }}
     </div>
 
 </div>

@@ -5,20 +5,18 @@
 @section('content')
 <div class="p-6 bg-gray-50 min-h-screen">
 
-    @if(session('success'))
-    <div class="mb-4 p-3 bg-green-100 text-green-700 rounded">
-        {{ session('success') }}
-    </div>
-    @endif
+
 
     <!-- Header -->
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">Stock Opnames</h1>
 
+        @if (auth()->user()->isAdmin() )
         <button onclick="openModal()"
                 class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow">
             + Tambah Stock Opname
         </button>
+        @endif
     </div>
 
     <!-- Table Responsive -->
@@ -112,12 +110,13 @@
 
 <!-- MODAL -->
 <div id="modalOpname"
-     class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-start justify-center pt-20 z-50">
+     class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 px-4">
 
-    <div class="bg-white w-full max-w-lg rounded-lg shadow-lg p-6 relative">
+    <div class="bg-white w-full max-w-lg rounded-xl shadow-xl p-6 relative max-h-[90vh] overflow-y-auto">
 
+        <!-- Close Button -->
         <button onclick="closeModal()"
-                class="absolute top-3 right-3 text-gray-500 text-xl">
+                class="absolute top-3 right-3 text-gray-500 text-xl hover:text-gray-700">
             &times;
         </button>
 
@@ -128,36 +127,63 @@
               class="space-y-4">
             @csrf
 
+            <!-- Produk -->
             <div>
                 <label class="block text-sm mb-1">Produk</label>
                 <select name="product_id"
+                        id="productSelect"
                         class="w-full border rounded px-3 py-2"
                         required>
                     <option value="">-- Pilih Produk --</option>
                     @foreach($products as $product)
-                    <option value="{{ $product->id }}">
+                    <option value="{{ $product->id }}"
+                            data-stock="{{ $product->current_stock }}">
                         {{ $product->name }}
                     </option>
                     @endforeach
                 </select>
             </div>
 
+            <!-- Stok Sistem -->
             <div>
-                <label class="block text-sm mb-1">Stok Setelah</label>
+                <label class="block text-sm mb-1">Stok Sistem (Sebelum)</label>
+                <input type="number"
+                       id="stockBefore"
+                       class="w-full border rounded px-3 py-2 bg-gray-100"
+                       readonly>
+            </div>
+
+            <!-- Stok Setelah -->
+            <div>
+                <label class="block text-sm mb-1">Stok Fisik (Setelah)</label>
                 <input type="number"
                        name="stock_after"
+                       id="stockAfter"
                        class="w-full border rounded px-3 py-2"
+                       min="0"
                        required>
             </div>
 
+            <!-- Selisih -->
+            <div>
+                <label class="block text-sm mb-1">Selisih</label>
+                <input type="number"
+                       id="differencePreview"
+                       class="w-full border rounded px-3 py-2 bg-gray-100 font-semibold"
+                       readonly>
+            </div>
+
+            <!-- Tanggal -->
             <div>
                 <label class="block text-sm mb-1">Tanggal</label>
                 <input type="date"
                        name="date"
+                       value="{{ now()->format('Y-m-d') }}"
                        class="w-full border rounded px-3 py-2"
                        required>
             </div>
 
+            <!-- Keterangan -->
             <div>
                 <label class="block text-sm mb-1">Keterangan</label>
                 <textarea name="note"
@@ -166,15 +192,16 @@
                           placeholder="Contoh: Barang rusak, audit, selisih stok"></textarea>
             </div>
 
+            <!-- Button -->
             <div class="flex justify-end gap-2 pt-4">
                 <button type="button"
                         onclick="closeModal()"
-                        class="px-4 py-2 bg-gray-300 rounded">
+                        class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">
                     Batal
                 </button>
 
                 <button type="submit"
-                        class="px-4 py-2 bg-blue-600 text-white rounded">
+                        class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
                     Simpan
                 </button>
             </div>
@@ -182,13 +209,47 @@
     </div>
 </div>
 
+
 <script>
     function openModal() {
         document.getElementById('modalOpname').classList.remove('hidden');
     }
+
     function closeModal() {
         document.getElementById('modalOpname').classList.add('hidden');
     }
+
+    const productSelect = document.getElementById('productSelect');
+    const stockBeforeInput = document.getElementById('stockBefore');
+    const stockAfterInput = document.getElementById('stockAfter');
+    const differencePreview = document.getElementById('differencePreview');
+
+    // Saat pilih produk → tampilkan stok sistem
+    productSelect.addEventListener('change', function () {
+        let selectedOption = this.options[this.selectedIndex];
+        let stock = selectedOption.getAttribute('data-stock');
+
+        stockBeforeInput.value = stock ? stock : '';
+        differencePreview.value = '';
+        differencePreview.classList.remove('text-red-600', 'text-green-600');
+    });
+
+    // Saat isi stok fisik → hitung selisih
+    stockAfterInput.addEventListener('input', function () {
+        let before = parseInt(stockBeforeInput.value) || 0;
+        let after = parseInt(this.value) || 0;
+
+        let diff = after - before;
+        differencePreview.value = diff;
+
+        differencePreview.classList.remove('text-red-600', 'text-green-600');
+
+        if (diff < 0) {
+            differencePreview.classList.add('text-red-600');
+        } else if (diff > 0) {
+            differencePreview.classList.add('text-green-600');
+        }
+    });
 </script>
 
 @endsection

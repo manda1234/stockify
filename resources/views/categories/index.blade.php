@@ -47,25 +47,14 @@
                 <p class="text-sm text-gray-500 mb-4 line-clamp-2">
                     {{ $category->description ?? 'Tidak ada deskripsi' }}
                 </p>
-
-                <div class="flex flex-wrap gap-2 mb-6">
-                    @forelse ($category->attributes ?? [] as $attr)
-                    <span class="text-[10px] bg-gray-100 text-gray-600 px-3 py-1 rounded-full font-medium">
-                        {{ $attr->name }}
-                    </span>
-                    @empty
-                    <span class="text-[10px] text-gray-300 italic">Tanpa atribut</span>
-                    @endforelse
-                </div>
             </div>
 
             <div class="flex gap-3">
-                <button @click='openModal("edit", {{ json_encode($category->load("attributes")) }})'
+                <button @click='openModal("edit", {{ json_encode($category) }})'
                         class="flex-1 border border-gray-200 rounded-xl py-2 text-sm font-medium hover:bg-gray-50 transition">
                     Edit
                 </button>
 
-                <!-- DELETE UPDATED -->
                 <form action="{{ route('categories.destroy', $category->id) }}"
                       method="POST"
                       class="form-delete">
@@ -76,13 +65,12 @@
                         ✕
                     </button>
                 </form>
-
             </div>
         </div>
         @endforeach
     </div>
 
-    <!-- MODAL (TIDAK DIUBAH) -->
+    <!-- MODAL -->
     <div x-show="isOpen"
          x-cloak
          x-transition
@@ -109,7 +97,6 @@
                            value="PUT">
                 </template>
 
-                <!-- FORM CONTENT TETAP -->
                 <div class="space-y-6">
                     <div>
                         <label class="block text-[10px] uppercase font-bold text-gray-400 mb-2">Nama Kategori</label>
@@ -127,31 +114,6 @@
                                   rows="3"
                                   x-model="form.description"
                                   class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm resize-none focus:outline-none focus:border-black transition"></textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-[10px] uppercase font-bold text-gray-400 mb-3">Atribut</label>
-                        <div class="space-y-3">
-                            <template x-for="(attr, index) in form.attributes"
-                                      :key="index">
-                                <div class="flex items-center gap-3">
-                                    <input type="text"
-                                           name="attributes[]"
-                                           x-model="form.attributes[index]"
-                                           required
-                                           class="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-black"
-                                           placeholder="Nama Atribut">
-                                    <button type="button"
-                                            @click="removeAttribute(index)"
-                                            class="w-10 h-10 flex items-center justify-center rounded-xl bg-red-50 text-red-600 hover:bg-red-100">
-                                        ✕
-                                    </button>
-                                </div>
-                            </template>
-                        </div>
-                        <button type="button"
-                                @click="addAttribute()"
-                                class="mt-3 text-sm font-bold text-black">+ Tambah Atribut</button>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-4">
@@ -203,7 +165,7 @@
             mode: 'create',
             formAction: '',
             errors: {},
-            form: { name: '', description: '', attributes: [] },
+            form: { name: '', description: '' },
 
             openModal(mode, data = null) {
                 this.mode = mode;
@@ -212,21 +174,17 @@
 
                 if (mode === 'create') {
                     this.formAction = "{{ route('categories.store') }}";
-                    this.form = { name: '', description: '', attributes: [] };
+                    this.form = { name: '', description: '' };
                 } else if (mode === 'edit' && data) {
                     this.formAction = `/categories/${data.id}`;
                     this.form = {
                         name: data.name ?? '',
-                        description: data.description ?? '',
-                        attributes: data.attributes ?
-                            data.attributes.map(a => typeof a === 'object' ? a.name : a) : []
+                        description: data.description ?? ''
                     };
                 }
             },
 
             closeModal() { this.isOpen = false; },
-            addAttribute() { this.form.attributes.push(''); },
-            removeAttribute(index) { this.form.attributes.splice(index, 1); },
 
             submitForm(event) {
                 if (!this.form.name.trim()) {
