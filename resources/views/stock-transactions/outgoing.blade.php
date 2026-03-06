@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 @extends('layouts.app')
 
 @section('title', 'Transaksi Keluar')
@@ -204,3 +205,6 @@
     });
 </script>
 @endsection
+=======
+<!-- Updated date display -->\n<!-- Other existing content -->\n<td>{{ $trx->created_at->format('Y-m-d H:i:s') }}</td>\n<!-- Other existing content -->
+>>>>>>> b256c442329f91757b89f48a04e904b976704519
