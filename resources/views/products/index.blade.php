@@ -15,7 +15,7 @@
         </div>
 
         @auth
-        @if (auth()->user()->isAdmin() )
+        @if (auth()->user()->isAdmin() || auth()->user()->isManajerGudang())
         <a href="{{ route('products.create') }}"
            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
             + Tambah Produk
@@ -121,7 +121,7 @@
                             </a>
 
                             @auth
-                            @if (auth()->user()->isAdmin() )
+                            @if (auth()->user()->isAdmin() || auth()->user()->isManajerGudang())
                             <!-- Edit -->
                             <a href="{{ route('products.edit', $product->id) }}"
                                class="text-yellow-600 dark:text-yellow-400 hover:scale-110 transition"
